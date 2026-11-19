@@ -79,10 +79,10 @@ function badge_categoria(string $cat): string {
 
 /* Materiales predefinidos por grupo */
 $materiales_predefinidos = [
-    'Metales'        => ['Aluminio', 'Cobre', 'Fierro / Acero', 'Bronce'],
-    'Plásticos'      => ['PET (botellas)', 'HDPE (envases)', 'PVC'],
-    'Papel y Cartón' => ['Cartón corrugado', 'Papel periódico', 'Papel bond', 'Archivo / Documentos'],
-    'Electrónicos'   => ['Electrónicos (e-waste)', 'Baterías'],
+    'Metales'        => ['Aluminio', 'Cobre', 'Fierro', 'Bronce'],
+    'Plásticos'      => ['PET', 'HDPE', 'PVC'],
+    'Papel y Cartón' => ['Cartón', 'Papel periódico', 'Papel bond', 'Archivo'],
+    'Electrónicos'   => ['Electrónicos', 'Baterías'],
 ];
 
 /* Lista plana para JS */
@@ -471,21 +471,60 @@ const NOMBRE_A_CATEGORIA = {
     // Metales
     'Aluminio':               'Metales',
     'Cobre':                  'Metales',
-    'Fierro / Acero':         'Metales',
+    'Fierro':                 'Metales',
     'Bronce':                 'Metales',
     // Plásticos
-    'PET (botellas)':         'Plástico PET',
-    'HDPE (envases)':         'HDPE',
+    'PET':                    'Plástico PET',
+    'HDPE':                   'HDPE',
     'PVC':                    'HDPE',
     // Papel y Cartón
-    'Cartón corrugado':       'Cartón',
+    'Cartón':                 'Cartón',
     'Papel periódico':        'Cartón',
     'Papel bond':             'Cartón',
-    'Archivo / Documentos':   'Cartón',
+    'Archivo':                'Cartón',
     // Electrónicos
-    'Electrónicos (e-waste)': 'Electrónicos',
+    'Electrónicos':           'Electrónicos',
     'Baterías':               'Electrónicos',
 };
+
+/* ── Alias para búsqueda/dictado rápido ── */
+const ALIAS_MATERIAL = {
+    'Aluminio':     ['lata', 'latas', 'aluminio'],
+    'Cobre':        ['cable', 'alambre'],
+    'Fierro':       ['acero', 'hierro', 'chatarra', 'metal'],
+    'Bronce':       ['bronce'],
+    'PET':          ['botella', 'botellas', 'refresco', 'pet'],
+    'HDPE':         ['envase', 'envases', 'bote', 'botes', 'hdpe'],
+    'PVC':          ['tubo', 'tuberia', 'tubería', 'pvc'],
+    'Cartón':       ['carton', 'corrugado', 'caja', 'cajas'],
+    'Papel periódico': ['periodico', 'periódico', 'diario'],
+    'Papel bond':   ['bond', 'blanco', 'hojas'],
+    'Archivo':      ['documentos', 'documento', 'archivo'],
+    'Electrónicos': ['electronico', 'electrónico', 'ewaste', 'e-waste', 'basura electronica'],
+    'Baterías':     ['bateria', 'batería', 'pila', 'pilas'],
+};
+function _norm(t) {
+    return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+(function () {
+    const sel = document.getElementById('mat_nombre_sel');
+    if (!sel) return;
+    let buf = '', timer = null;
+    sel.addEventListener('keydown', function (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+        buf += _norm(e.key);
+        clearTimeout(timer);
+        timer = setTimeout(() => { buf = ''; }, 900);
+        const hit = Object.keys(ALIAS_MATERIAL).find(n =>
+            _norm(n).startsWith(buf) || ALIAS_MATERIAL[n].some(a => _norm(a).startsWith(buf))
+        );
+        if (hit) {
+            e.preventDefault();
+            sel.value = hit;
+            toggleOtroNombre(hit);
+        }
+    });
+})();
 
 /* ── Bloquear / desbloquear select de categoría ── */
 function bloquearCategoria(bloquear) {

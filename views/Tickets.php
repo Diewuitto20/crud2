@@ -33,7 +33,7 @@ try {
         id_usuario INT NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 } catch (PDOException $e) {
-    $errTabla = 'No se pudo crear la tabla comprobantes (permiso CREATE). Ejecute migracion_comprobantes.sql en phpMyAdmin.';
+    $errTabla = 'No se pudo crear la tabla comprobantes (permiso CREATE). Ejecute database/migracion_comprobantes.sql en phpMyAdmin.';
 }
 
 /* ¿Detalle_ventas guarda el material? */

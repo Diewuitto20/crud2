@@ -226,7 +226,13 @@ $pagina_activa = 'ventas';
                     </div>
                 </div>
                 <div>
-                    <label style="font-size:13px;color:var(--text-gray);font-weight:500;display:block;margin-bottom:8px">Materiales vendidos *</label>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+                        <label style="font-size:13px;color:var(--text-gray);font-weight:500">Materiales vendidos *</label>
+                        <button type="button" id="btnVoz" onclick="dictarVenta()" style="background:var(--green-light);border:1.5px solid var(--green-mid);color:var(--green-dark);border-radius:10px;padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer">
+                            <i class="fa-solid fa-microphone"></i> Dictar venta
+                        </button>
+                    </div>
+                    <div id="vozEstado" style="display:none;font-size:12.5px;margin-bottom:10px;padding:8px 12px;border-radius:8px;background:#f3f4f6;color:var(--text-gray)"></div>
                     <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 36px;gap:10px;font-size:11.5px;color:var(--text-gray);font-weight:600;margin-bottom:4px">
                         <span>Material</span><span>Precio por kg</span><span>Kilos</span><span>Subtotal</span><span></span>
                     </div>
@@ -249,7 +255,7 @@ $pagina_activa = 'ventas';
                     <button type="button" onclick="addItem()" style="width:100%;background:var(--green-light);border:1.5px dashed var(--green-mid);color:var(--green-dark);border-radius:10px;padding:9px;font-size:13px;font-weight:500;cursor:pointer;margin-top:2px">
                         <i class="fa-solid fa-plus"></i> Agregar otro material
                     </button>
-                    <div style="font-size:11.5px;color:var(--text-gray);margin-top:8px">El folio de la venta y su clasificación se asignan automáticamente.<?php if (!$detTieneMaterial): ?> <strong style="color:#dc2626">No se pudo preparar Detalle_ventas (permiso ALTER); ejecute migracion_detalle_ventas.sql.</strong><?php endif; ?></div>
+                    <div style="font-size:11.5px;color:var(--text-gray);margin-top:8px">El folio de la venta y su clasificación se asignan automáticamente.<?php if (!$detTieneMaterial): ?> <strong style="color:#dc2626">No se pudo preparar Detalle_ventas (permiso ALTER); ejecute database/migracion_detalle_ventas.sql.</strong><?php endif; ?></div>
                 </div>
                 <div style="background:var(--green-light);border-radius:10px;padding:14px 18px;border:1px solid #86efac">
                     <div style="font-size:12px;color:var(--green-dark);font-weight:500;margin-bottom:4px">Total calculado</div>
@@ -389,6 +395,56 @@ function calcTotal() {
     document.getElementById('totalDisplay').textContent = '$' + t.toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2});
 }
 addItem();
+
+let vozActiva = null;
+function catalogoVoz() {
+    const sel = document.getElementById('tplItem').content.querySelector('select');
+    return Array.from(sel.options).filter(o => o.value).map(o => ({
+        id: o.value, nombre: o.textContent.split(' — ')[0].trim(), stock: parseFloat(o.dataset.stock) || 0
+    }));
+}
+function vozMensaje(html, color) {
+    const el = document.getElementById('vozEstado');
+    el.style.display = html ? 'block' : 'none';
+    el.style.color = color || 'var(--text-gray)';
+    el.innerHTML = html;
+}
+function filaVacia() {
+    let fila = Array.from(document.querySelectorAll('.item-row')).find(r => !r.querySelector('[name="materiales[]"]').value);
+    if (!fila) { addItem(); const f = document.querySelectorAll('.item-row'); fila = f[f.length - 1]; }
+    return fila;
+}
+function dictarVenta() {
+    if (vozActiva) { vozActiva.stop(); return; }
+    const catalogo = catalogoVoz(), btn = document.getElementById('btnVoz');
+    vozActiva = VozVentas.iniciar({
+        materiales: catalogo,
+        alEstado: e => {
+            btn.innerHTML = e === 'escuchando' ? '<i class="fa-solid fa-stop"></i> Detener' : '<i class="fa-solid fa-microphone"></i> Dictar venta';
+            if (e === 'escuchando') vozMensaje('Escuchando… diga, por ejemplo: "cincuenta kilos de cobre".');
+            else vozActiva = null;
+        },
+        alTranscripcion: t => vozMensaje('Escuchando: <em>' + t.replace(/</g, '&lt;') + '</em>'),
+        alError: m => { vozActiva = null; vozMensaje(m, '#991b1b'); },
+        alResultado: r => {
+            const avisos = [];
+            r.items.forEach(it => {
+                const mat = catalogo.find(c => c.id === it.id);
+                if (mat.stock <= 0) { avisos.push(mat.nombre + ': sin existencia, no se agregó.'); return; }
+                const fila = filaVacia(), sel = fila.querySelector('[name="materiales[]"]');
+                sel.value = it.id; selMat(sel);
+                fila.querySelector('[name="cantidades[]"]').value = it.kilos;
+                if (it.kilos > mat.stock) avisos.push(mat.nombre + ': ' + it.kilos + ' kg excede la existencia (' + mat.stock + ' kg).');
+            });
+            r.sinInterpretar.forEach(n => avisos.push('No se entendió la cantidad de ' + n + '.'));
+            calcTotal();
+            const dicho = '<em>"' + r.texto.replace(/</g, '&lt;') + '"</em>';
+            if (!r.items.length && !r.sinInterpretar.length) vozMensaje('No se reconoció ningún material en: ' + dicho, '#991b1b');
+            else vozMensaje('Escuché: ' + dicho + ' — revise los renglones antes de guardar.' + (avisos.length ? '<br>⚠ ' + avisos.join('<br>⚠ ') : ''), avisos.length ? '#92400e' : '#15803d');
+        }
+    });
+}
 </script>
+<script src="../public/assets/js/voz_ventas.js"></script>
 
 <?php include __DIR__ . '/layout_footer.php'; ?>
