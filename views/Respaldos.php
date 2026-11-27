@@ -468,29 +468,6 @@ require_once __DIR__ . '/layout_header.php';
 }
 .form-hint { font-size:11px; color:var(--text-gray,#6b7280); margin-top:4px; display:block; }
 
-/* ─── Overlay confirmación ─────────────────────────────── */
-.confirm-overlay {
-    position:fixed; inset:0;
-    background:rgba(0,0,0,.45);
-    z-index:999; display:none;
-    align-items:center; justify-content:center;
-}
-.confirm-box {
-    background:var(--bg-white,#fff);
-    border-radius:14px; padding:2rem;
-    max-width:380px; width:90%;
-    text-align:center;
-    box-shadow:0 8px 32px rgba(0,0,0,.12);
-}
-.confirm-icon {
-    width:52px; height:52px; border-radius:50%;
-    display:flex; align-items:center; justify-content:center;
-    margin:0 auto 1rem; font-size:22px;
-}
-.confirm-icon--red { background:#FCEBEB; color:#A32D2D; }
-.confirm-title { font-size:16px; font-weight:600; margin-bottom:8px; }
-.confirm-msg   { font-size:13px; color:var(--text-gray,#6b7280); line-height:1.6; margin-bottom:1.5rem; }
-.confirm-btns  { display:flex; gap:10px; justify-content:center; }
 </style>
 
 <?php if ($msg_ok): ?>
@@ -701,52 +678,17 @@ require_once __DIR__ . '/layout_header.php';
     </div>
 </div>
 
-<!-- Confirmación genérica -->
-<div class="confirm-overlay" id="confirmOverlay">
-    <div class="confirm-box">
-        <div class="confirm-icon confirm-icon--red">
-            <i class="fa-solid fa-triangle-exclamation"></i>
-        </div>
-        <p class="confirm-title" id="confirmTitle">¿Estás seguro?</p>
-        <p class="confirm-msg"   id="confirmMsg">Esta acción no se puede deshacer.</p>
-        <div class="confirm-btns">
-            <button class="btn-cancel" id="confirmCancel">Cancelar</button>
-            <button class="btn-danger" id="confirmOk">Confirmar</button>
-        </div>
-    </div>
-</div>
-
 <script>
 function openModal(id)  { document.getElementById(id).classList.add('active'); }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 
-function mostrarConfirm({ title, msg, onOk }) {
-    const overlay = document.getElementById('confirmOverlay');
-    document.getElementById('confirmTitle').textContent = title;
-    document.getElementById('confirmMsg').textContent   = msg;
-    overlay.style.display = 'flex';
-
-    const okBtn     = document.getElementById('confirmOk');
-    const cancelBtn = document.getElementById('confirmCancel');
-
-    const cleanup = () => {
-        overlay.style.display = 'none';
-        okBtn.replaceWith(okBtn.cloneNode(true));
-        cancelBtn.replaceWith(cancelBtn.cloneNode(true));
-    };
-
-    document.getElementById('confirmOk').addEventListener('click',
-        () => { cleanup(); onOk(); }, { once: true });
-    document.getElementById('confirmCancel').addEventListener('click',
-        cleanup, { once: true });
-}
-
 function mostrarConfirmExportar(e) {
     e.preventDefault();
     const form = e.target.closest('form');
-    mostrarConfirm({
-        title: '¿Exportar base de datos?',
-        msg:   'Se generará un archivo .zip con el volcado SQL completo de la base de datos.',
+    confirmar({
+        tipo: 'info', icono: 'fa-file-zipper', textoOk: 'Exportar',
+        titulo:  '¿Exportar base de datos?',
+        mensaje: 'Se generará un archivo .zip con el volcado SQL completo de la base de datos.',
         onOk:  () => { form.onsubmit = null; form.submit(); }
     });
     return false;
@@ -756,20 +698,21 @@ function confirmarImportacion(e, modalId) {
     e.preventDefault();
     const form = e.target.closest('form');
     const file = form.querySelector('input[type="file"]').files[0];
-    if (!file) { alert('Selecciona un archivo primero.'); return false; }
+    if (!file) { avisar({ tipo: 'warning', titulo: 'Falta el archivo', mensaje: 'Selecciona un archivo primero.' }); return false; }
     closeModal(modalId);
-    mostrarConfirm({
-        title: '¿Restaurar datos?',
-        msg:   `Se restaurarán los datos desde "${file.name}". Los datos actuales serán reemplazados. Esta acción no se puede deshacer.`,
+    confirmar({
+        tipo: 'warning', icono: 'fa-rotate-left', textoOk: 'Restaurar',
+        titulo:  '¿Restaurar datos?',
+        mensaje: `Se restaurarán los datos desde <strong>"${escHtml(file.name)}"</strong>. Los datos actuales serán reemplazados. Esta acción no se puede deshacer.`,
         onOk:  () => { form.onsubmit = null; form.submit(); }
     });
     return false;
 }
 
 function confirmarEliminarResp(id) {
-    mostrarConfirm({
-        title: '¿Eliminar registro?',
-        msg:   'Se eliminará este registro del historial de respaldos.',
+    confirmar({
+        titulo:  '¿Eliminar registro?',
+        mensaje: 'Se eliminará este registro del historial de respaldos.',
         onOk:  () => {
             const f = document.getElementById('formEliminarResp_' + id);
             f.onsubmit = null;

@@ -109,9 +109,23 @@ function material_eliminar(string $id): void {
 
 
 
+/* gestion_compras.fecha debe guardar hora: si la columna es DATE se convierte a DATETIME una sola vez */
+function asegurar_fecha_compras(): void {
+    static $hecho = false;
+    if ($hecho) return;
+    $hecho = true;
+    try {
+        $pdo  = get_pdo();
+        $tipo = $pdo->query("SELECT DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+                             AND TABLE_NAME = 'gestion_compras' AND COLUMN_NAME = 'fecha'")->fetchColumn();
+        if ($tipo && strtolower($tipo) === 'date') $pdo->exec("ALTER TABLE gestion_compras MODIFY fecha DATETIME NOT NULL");
+    } catch (Throwable $e) { error_log('asegurar_fecha_compras: ' . $e->getMessage()); }
+}
+
 function compras_leer(): array {
+    asegurar_fecha_compras();
     $pdo  = get_pdo();
-    $rows = $pdo->query("SELECT * FROM gestion_compras ORDER BY fecha DESC")->fetchAll();
+    $rows = $pdo->query("SELECT * FROM gestion_compras ORDER BY fecha DESC, id_gestion_venta DESC")->fetchAll();
     return array_map(function($r) {
         return [
             'id'              => $r['id_gestion_venta'],
@@ -153,12 +167,13 @@ function compras_guardar(array $compras): void {
 function compra_crear(string $clasificacion, string $nombre_empresa,
                       float $kilos, float $dinero_recibido,
                       string $fecha = ''): void {
+    asegurar_fecha_compras();
     $pdo = get_pdo();
     $pdo->prepare(
         "INSERT INTO gestion_compras (fecha, kilos, clasificacion, nombre_empresa, dinero_recibido)
          VALUES (:fecha, :kilos, :clas, :empresa, :dinero)"
     )->execute([
-        ':fecha'   => $fecha ?: date('Y-m-d'),
+        ':fecha'   => $fecha ?: date('Y-m-d H:i:s'),
         ':kilos'   => $kilos,
         ':clas'    => $clasificacion,
         ':empresa' => $nombre_empresa,
@@ -196,56 +211,118 @@ function existencias_leer(): array {
     return $res;
 }
 
+const TIPOS_EVENTO = [
+    'venta'         => ['nombre' => 'Venta a recicladora',     'icono' => 'fa-truck',               'color' => '#2e7d52'],
+    'mantenimiento' => ['nombre' => 'Mantenimiento de equipo', 'icono' => 'fa-screwdriver-wrench', 'color' => '#d97706'],
+    'pago'          => ['nombre' => 'Pago pendiente',          'icono' => 'fa-file-invoice-dollar', 'color' => '#2563eb'],
+    'inventario'    => ['nombre' => 'Conteo de inventario',    'icono' => 'fa-boxes-stacked',       'color' => '#7c3aed'],
+    'reunion'       => ['nombre' => 'Reunión',                 'icono' => 'fa-users',               'color' => '#0891b2'],
+    'otro'          => ['nombre' => 'Otro',                    'icono' => 'fa-calendar-day',        'color' => '#6b7280'],
+];
+
+function tipo_evento(string $clave): array {
+    return TIPOS_EVENTO[$clave] ?? TIPOS_EVENTO['otro'];
+}
+
+function agenda_asegurar_columnas(PDO $pdo): void {
+    static $listo = false;
+    if ($listo) return;
+    $cols = $pdo->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS
+                         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'agenda'")->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('tipo', $cols, true)) {
+        $pdo->exec("ALTER TABLE agenda ADD COLUMN tipo VARCHAR(20) NOT NULL DEFAULT 'otro' AFTER id_evento");
+    }
+    if (!in_array('titulo', $cols, true)) {
+        $pdo->exec("ALTER TABLE agenda ADD COLUMN titulo VARCHAR(120) NULL AFTER tipo");
+        $pdo->exec("UPDATE agenda SET titulo = LEFT(descripcion, 120), descripcion = '' WHERE titulo IS NULL");
+    }
+    $listo = true;
+}
+
+function evento_formatear(array $r): array {
+    return [
+        'id'          => (int)$r['id_evento'],
+        'id_evento'   => (int)$r['id_evento'],
+        'tipo'        => isset(TIPOS_EVENTO[$r['tipo']]) ? $r['tipo'] : 'otro',
+        'titulo'      => (string)($r['titulo'] ?: $r['descripcion']),
+        'descripcion' => $r['titulo'] ? (string)$r['descripcion'] : '',
+        'fecha'       => $r['fecha'],
+        'hora'        => substr((string)$r['hora'], 0, 5),
+        'id_usuario'  => $r['id_usuario'],
+    ];
+}
+
 function eventos_leer(): array {
-    $pdo  = get_pdo();
+    $pdo = get_pdo();
+    agenda_asegurar_columnas($pdo);
     $rows = $pdo->query("SELECT * FROM agenda ORDER BY fecha ASC, hora ASC")->fetchAll();
-    return array_map(function($r) {
-        return [
-            'id'          => $r['id_evento'],
-            'id_evento'   => $r['id_evento'],
-            'titulo'      => $r['descripcion'],
-            'descripcion' => $r['descripcion'],
-            'fecha'       => $r['fecha'],
-            'hora'        => $r['hora'],
-            'id_usuario'  => $r['id_usuario'],
-        ];
-    }, $rows);
+    return array_map('evento_formatear', $rows);
+}
+
+function evento_obtener(int $id): ?array {
+    $pdo = get_pdo();
+    agenda_asegurar_columnas($pdo);
+    $st = $pdo->prepare("SELECT * FROM agenda WHERE id_evento = :id");
+    $st->execute([':id' => $id]);
+    $r = $st->fetch();
+    return $r ? evento_formatear($r) : null;
 }
 
 function eventos_guardar(array $eventos): void {
     $pdo = get_pdo();
+    agenda_asegurar_columnas($pdo);
     $pdo->exec("DELETE FROM agenda");
     $stmt = $pdo->prepare(
-        "INSERT INTO agenda (fecha, descripcion, hora, id_usuario)
-         VALUES (:fecha, :desc, :hora, :uid)"
+        "INSERT INTO agenda (tipo, titulo, fecha, descripcion, hora, id_usuario)
+         VALUES (:tipo, :titulo, :fecha, :desc, :hora, :uid)"
     );
     foreach ($eventos as $e) {
         $stmt->execute([
-            ':fecha' => $e['fecha'],
-            ':desc'  => $e['descripcion'] ?? $e['titulo'] ?? '',
-            ':hora'  => $e['hora']        ?? '00:00:00',
-            ':uid'   => $e['id_usuario']  ?? $_SESSION['id_usuario'] ?? null,
+            ':tipo'   => $e['tipo']        ?? 'otro',
+            ':titulo' => $e['titulo']      ?? '',
+            ':fecha'  => $e['fecha'],
+            ':desc'   => $e['descripcion'] ?? '',
+            ':hora'   => $e['hora']        ?? '00:00:00',
+            ':uid'    => $e['id_usuario']  ?? $_SESSION['id_usuario'] ?? null,
         ]);
     }
 }
 
-function evento_crear(string $titulo, string $descripcion, string $fecha, string $hora): void {
+function evento_crear(string $tipo, string $titulo, string $descripcion, string $fecha, string $hora): void {
     $pdo = get_pdo();
+    agenda_asegurar_columnas($pdo);
     $pdo->prepare(
-        "INSERT INTO agenda (fecha, descripcion, hora, id_usuario)
-         VALUES (:fecha, :desc, :hora, :uid)"
+        "INSERT INTO agenda (tipo, titulo, fecha, descripcion, hora, id_usuario)
+         VALUES (:tipo, :titulo, :fecha, :desc, :hora, :uid)"
     )->execute([
-        ':fecha' => $fecha,
-        ':desc'  => $descripcion ?: $titulo,
-        ':hora'  => $hora,
-        ':uid'   => $_SESSION['id_usuario'] ?? null,
+        ':tipo'   => $tipo,
+        ':titulo' => $titulo,
+        ':fecha'  => $fecha,
+        ':desc'   => $descripcion,
+        ':hora'   => $hora,
+        ':uid'    => $_SESSION['id_usuario'] ?? null,
+    ]);
+}
+
+function evento_actualizar(int $id, string $tipo, string $titulo, string $descripcion, string $fecha, string $hora): void {
+    $pdo = get_pdo();
+    agenda_asegurar_columnas($pdo);
+    $pdo->prepare(
+        "UPDATE agenda SET tipo = :tipo, titulo = :titulo, descripcion = :desc, fecha = :fecha, hora = :hora
+         WHERE id_evento = :id"
+    )->execute([
+        ':tipo'   => $tipo,
+        ':titulo' => $titulo,
+        ':desc'   => $descripcion,
+        ':fecha'  => $fecha,
+        ':hora'   => $hora,
+        ':id'     => $id,
     ]);
 }
 
 function evento_eliminar(int $id): void {
     get_pdo()->prepare("DELETE FROM agenda WHERE id_evento=:id")->execute([':id' => $id]);
 }
-
 
 function auditar(string $modulo, string $accion, string $descripcion = ''): void {
     try { registrar_auditoria(get_pdo(), $modulo, $accion, $descripcion); } catch (Throwable $e) { /* la auditoría nunca debe romper la operación */ }

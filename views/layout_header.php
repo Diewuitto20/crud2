@@ -55,6 +55,21 @@
         .search-bar:focus-within { border-color:var(--green-mid); background:#fff; }
         .search-bar i { color:var(--text-gray); font-size:14px; margin-right:10px; }
         .search-bar input { border:none; outline:none; font-size:14px; width:100%; background:transparent; }
+        .search-bar { position:relative; width:340px; }
+        .search-bar input::-webkit-search-cancel-button { cursor:pointer; }
+        .search-res { position:absolute; left:0; right:0; top:calc(100% + 8px); background:#fff; border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow-md); max-height:420px; overflow-y:auto; z-index:2000; display:none; padding:6px; min-width:340px; }
+        .search-res.open { display:block; }
+        .sr-grupo { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; color:var(--text-gray); padding:8px 10px 4px; }
+        .sr-item { display:flex; align-items:center; gap:11px; padding:8px 10px; border-radius:8px; text-decoration:none; color:var(--text-dark); cursor:pointer; }
+        .sr-item i { width:30px; height:30px; border-radius:8px; background:var(--green-light); color:var(--green-dark); display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; margin:0; }
+        .sr-item b { display:block; font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .sr-item small { display:block; font-size:12px; color:var(--text-gray); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .sr-item div { min-width:0; }
+        .sr-item.act, .sr-item:hover { background:#f3f4f6; }
+        .sr-item mark { background:#fef08a; color:inherit; border-radius:2px; }
+        .sr-vacio { padding:14px 10px; font-size:13px; color:var(--text-gray); text-align:center; }
+        .sr-filtro { font-size:12px; color:var(--green-dark); background:var(--green-light); border-radius:8px; padding:7px 10px; margin-bottom:4px; }
+        tr.fila-oculta { display:none; }
         .top-right { display:flex; align-items:center; gap:16px; }
         .user-badge { display:flex; align-items:center; gap:10px; font-size:14px; color:var(--text-dark); }
         .user-avatar { width:34px; height:34px; border-radius:50%; background:var(--green-dark); color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; flex-shrink:0; }
@@ -152,8 +167,23 @@
             .sidebar { position:absolute; height:100%; }
             .sections-wrap { padding:16px; }
             .top-bar { padding:10px 16px; }
-            .search-bar { width:160px; }
+            .search-bar { width:180px; }
         }
+        /* DIÁLOGOS (confirmar / avisar) */
+        .dlg-overlay { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; justify-content:center; align-items:center; z-index:3000; backdrop-filter:blur(2px); }
+        .dlg-overlay.open { display:flex; }
+        .dlg-box { background:var(--white); border-radius:16px; width:min(400px,92vw); box-shadow:var(--shadow-md); text-align:center; padding:28px 28px 24px; animation:fadeUp .2s ease; }
+        .dlg-icon { width:56px; height:56px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:22px; margin-bottom:14px; }
+        .dlg-title { font-size:18px; font-weight:600; color:var(--text-dark); margin-bottom:8px; }
+        .dlg-msg { font-size:14px; color:var(--text-gray); line-height:1.5; }
+        .dlg-msg strong { color:var(--text-dark); }
+        .dlg-foot { display:flex; gap:10px; justify-content:center; margin-top:22px; }
+        .dlg-ok { padding:9px 20px; border-radius:var(--radius-pill); border:none; color:#fff; font-size:14px; font-weight:500; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:filter var(--transition); }
+        .dlg-ok:hover { filter:brightness(.9); }
+        .dlg-danger  .dlg-icon { background:#fef2f2; color:#dc2626; }               .dlg-danger  .dlg-ok { background:#dc2626; }
+        .dlg-warning .dlg-icon { background:#edf3e2; color:#4d6b1f; }               .dlg-warning .dlg-ok { background:#4d6b1f; }
+        .dlg-info    .dlg-icon { background:var(--green-light); color:var(--green-mid); }  .dlg-info    .dlg-ok { background:var(--green-mid); }
+        .dlg-success .dlg-icon { background:var(--green-light); color:var(--green-dark); } .dlg-success .dlg-ok { background:var(--green-dark); }
     </style>
 </head>
 <body>
@@ -167,7 +197,8 @@
 
     <ul class="nav-menu">
         <li>
-    <a href="index.php?menu=dashboard" ...>
+    <a href="index.php?menu=dashboard"
+       <?= ($pagina_activa ?? '') === 'dashboard' ? 'class="active"' : '' ?>>
         <i class="fa-solid fa-gauge-high"></i> Dashboard
     </a>
 </li>
@@ -246,9 +277,10 @@
             <button class="menu-btn" onclick="toggleSidebar()" title="Menú">
                 <i class="fa-solid fa-bars"></i>
             </button>
-            <div class="search-bar">
+            <div class="search-bar" id="buscador">
                 <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="text" placeholder="Buscar…">
+                <input type="search" id="buscarInput" placeholder="Buscar…" autocomplete="off" aria-label="Buscar en el sistema">
+                <div class="search-res" id="buscarRes" role="listbox"></div>
             </div>
         </div>
         <div class="top-right">

@@ -149,7 +149,7 @@ function badge_material(string $m): string {
                                 <input type="hidden" name="action" value="eliminar">
                                 <input type="hidden" name="id" value="<?= e($cp['id']) ?>">
                                 <button type="submit" class="btn-icon danger" title="Eliminar"
-                                        onclick="return confirm('¿Eliminar esta compra?')">
+                                        onclick="return confirmarEnvio(this, <?= e(json_encode(['titulo' => '¿Eliminar compra?', 'mensaje' => 'Se eliminará la compra de <strong>' . number_format($cp['cantidad'], 0) . ' kg de ' . e($cp['material']) . '</strong> por <strong>$' . number_format($cp['total'], 2) . '</strong>. Esta acción no se puede deshacer.'], JSON_UNESCAPED_UNICODE)) ?>)">
                                     <i class="fa-regular fa-trash-can"></i>
                                 </button>
                             </form>

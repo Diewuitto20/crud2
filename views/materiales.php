@@ -166,37 +166,6 @@ select:disabled {
 }
 .cat-locked-hint.visible { display: flex; }
 
-.confirm-overlay {
-    position:fixed; inset:0; background:rgba(0,0,0,0.45);
-    backdrop-filter:blur(4px); z-index:9999;
-    display:flex; align-items:center; justify-content:center;
-    opacity:0; pointer-events:none; transition:opacity .2s ease;
-}
-.confirm-overlay.active { opacity:1; pointer-events:all; }
-.confirm-box {
-    background:#fff; border-radius:16px; padding:32px 28px 24px;
-    max-width:380px; width:90%;
-    box-shadow:0 20px 60px rgba(0,0,0,0.18);
-    transform:scale(.93) translateY(8px);
-    transition:transform .22s cubic-bezier(.34,1.56,.64,1);
-    text-align:center;
-}
-.confirm-overlay.active .confirm-box { transform:scale(1) translateY(0); }
-.confirm-icon { width:56px; height:56px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:24px; margin:0 auto 16px; }
-.confirm-icon.danger  { background:#fff0f0; color:#e53e3e; }
-.confirm-icon.warning { background:#fffbea; color:#d97706; }
-.confirm-icon.info    { background:#eff6ff; color:#3b82f6; }
-.confirm-title { font-size:17px; font-weight:700; color:#1a1a2e; margin-bottom:8px; }
-.confirm-msg   { font-size:14px; color:#6b7280; line-height:1.5; margin-bottom:24px; }
-.confirm-btns  { display:flex; gap:10px; justify-content:center; }
-.confirm-btns button { flex:1; padding:10px 0; border-radius:10px; border:none; font-size:14px; font-weight:600; cursor:pointer; transition:filter .15s,transform .1s; }
-.confirm-btns button:active { transform:scale(.97); }
-.confirm-btn-cancel { background:#f3f4f6; color:#374151; }
-.confirm-btn-cancel:hover { filter:brightness(.94); }
-.confirm-btn-ok { background:#e53e3e; color:#fff; }
-.confirm-btn-ok:hover { filter:brightness(1.08); }
-.confirm-btn-ok.warning-btn { background:#d97706; }
-.confirm-btn-ok.info-btn    { background:#3b82f6; }
 
 #wrap_nombre_otro,
 #wrap_categoria_otro {
@@ -411,21 +380,6 @@ select:disabled {
     </table>
 </div>
 
-<!-- CONFIRMACIÓN -->
-<div class="confirm-overlay" id="confirmOverlay">
-    <div class="confirm-box">
-        <div class="confirm-icon" id="confirmIconWrap">
-            <i class="fa-solid" id="confirmIcon"></i>
-        </div>
-        <div class="confirm-title" id="confirmTitle"></div>
-        <div class="confirm-msg"   id="confirmMsg"></div>
-        <div class="confirm-btns">
-            <button class="confirm-btn-cancel" onclick="cerrarConfirm()">Cancelar</button>
-            <button class="confirm-btn-ok"     id="confirmBtnOk">Aceptar</button>
-        </div>
-    </div>
-</div>
-
 <form method="POST" action="index.php?menu=material&opc=tabla" id="formEliminar" style="display:none">
     <input type="hidden" name="action" value="eliminar">
     <input type="hidden" name="id"     id="eliminar_id">
@@ -434,31 +388,18 @@ select:disabled {
 <!-- MODAL DUPLICADO -->
 <?php if (!empty($_SESSION['duplicado'])): ?>
 <?php $dup = $_SESSION['duplicado']; ?>
-<div class="confirm-overlay active" id="modalDuplicado">
-    <div class="confirm-box">
-        <div class="confirm-icon warning">
-            <i class="fa-solid fa-triangle-exclamation"></i>
-        </div>
-        <div class="confirm-title">Material ya registrado</div>
-        <div class="confirm-msg">
-            Ya existe <strong><?= htmlspecialchars($dup['nombre'], ENT_QUOTES, 'UTF-8') ?></strong>
-            en el catálogo.<br><br>
-            ¿Deseas actualizar su precio ($<?= number_format($dup['precio_kg'], 2) ?>/kg)
-            y stock (máx: <?= $dup['stock_max'] ?> kg, mín: <?= $dup['stock_min'] ?> kg)
-            con los nuevos valores?
-        </div>
-        <div class="confirm-btns">
-            <form method="POST" action="index.php?menu=material&opc=tabla" style="flex:1;display:flex">
-                <input type="hidden" name="action" value="cancelar_duplicado">
-                <button type="submit" class="confirm-btn-cancel" style="width:100%">Cancelar</button>
-            </form>
-            <form method="POST" action="index.php?menu=material&opc=tabla" style="flex:1;display:flex">
-                <input type="hidden" name="action" value="actualizar_existente">
-                <button type="submit" class="confirm-btn-ok warning-btn" style="width:100%">Sí, actualizar</button>
-            </form>
-        </div>
-    </div>
-</div>
+<form method="POST" action="index.php?menu=material&opc=tabla" id="formDupCancelar" style="display:none"><input type="hidden" name="action" value="cancelar_duplicado"></form>
+<form method="POST" action="index.php?menu=material&opc=tabla" id="formDupActualizar" style="display:none"><input type="hidden" name="action" value="actualizar_existente"></form>
+<script>
+document.addEventListener('DOMContentLoaded', () => confirmar({
+    tipo: 'warning', icono: 'fa-triangle-exclamation',
+    titulo: 'Material ya registrado',
+    mensaje: <?= json_encode('Ya existe <strong>' . e($dup['nombre']) . '</strong> en el catálogo.<br><br>¿Deseas actualizar su precio ($' . number_format($dup['precio_kg'], 2) . '/kg) y stock (máx: ' . e((string)$dup['stock_max']) . ' kg, mín: ' . e((string)$dup['stock_min']) . ' kg) con los nuevos valores?', JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>,
+    textoOk: 'Sí, actualizar',
+    onOk:     () => document.getElementById('formDupActualizar').submit(),
+    onCancel: () => document.getElementById('formDupCancelar').submit()
+}));
+</script>
 <?php endif; ?>
 
 <script>
@@ -701,43 +642,14 @@ function validarFormMaterial() {
     return valido;
 }
 
-/* ── Modal de confirmación ── */
-let _confirmCallback = null;
-
-function mostrarConfirm({ tipo = 'danger', icono, titulo, mensaje, txtOk = 'Aceptar', onOk }) {
-    const overlay  = document.getElementById('confirmOverlay');
-    const iconWrap = document.getElementById('confirmIconWrap');
-    const icon     = document.getElementById('confirmIcon');
-    const btnOk    = document.getElementById('confirmBtnOk');
-    iconWrap.className = `confirm-icon ${tipo}`;
-    icon.className     = `fa-solid ${icono}`;
-    btnOk.className    = `confirm-btn-ok ${tipo === 'warning' ? 'warning-btn' : tipo === 'info' ? 'info-btn' : ''}`;
-    document.getElementById('confirmTitle').textContent = titulo;
-    document.getElementById('confirmMsg').textContent   = mensaje;
-    btnOk.textContent = txtOk;
-    _confirmCallback = onOk;
-    overlay.classList.add('active');
-    overlay.onclick = e => { if (e.target === overlay) cerrarConfirm(); };
-}
-
-function cerrarConfirm() {
-    document.getElementById('confirmOverlay').classList.remove('active');
-    _confirmCallback = null;
-}
-
-document.getElementById('confirmBtnOk').addEventListener('click', () => {
-    const cb = _confirmCallback;
-    cerrarConfirm();
-    if (cb) cb();
-});
 
 /* ── Eliminar ── */
 function confirmarEliminar(id, nombre) {
-    mostrarConfirm({
+    confirmar({
         tipo: 'danger', icono: 'fa-trash-can',
-        titulo: 'Eliminar material',
-        mensaje: `¿Está seguro de eliminar "${nombre}"? Esta acción no se puede deshacer.`,
-        txtOk: 'Sí, eliminar',
+        titulo: '¿Eliminar material?',
+        mensaje: `Se eliminará <strong>"${escHtml(nombre)}"</strong> del catálogo. Esta acción no se puede deshacer.`,
+        textoOk: 'Sí, eliminar',
         onOk: () => {
             document.getElementById('eliminar_id').value = id;
             document.getElementById('formEliminar').submit();

@@ -51,6 +51,10 @@ switch ($menu) {
         include __DIR__ . '/login.php';
         break;
 
+    case 'buscar':
+        include __DIR__ . '/buscar.php';
+        break;
+
     case 'dashboard':
         DashboardController::manejar();
         break;

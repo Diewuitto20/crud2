@@ -6,7 +6,7 @@ class CompraModel {
 
     public static function todas(): array {
         return get_db()
-            ->query("SELECT * FROM gestion_compras ORDER BY fecha DESC")
+            ->query("SELECT * FROM gestion_compras ORDER BY fecha DESC, id_gestion_venta DESC")
             ->fetchAll();
     }
 
@@ -17,7 +17,7 @@ class CompraModel {
             "INSERT INTO gestion_compras (fecha, kilos, clasificacion, nombre_empresa, dinero_recibido)
              VALUES (:fecha, :kilos, :clas, :empresa, :dinero)"
         )->execute([
-            ':fecha'   => $fecha ?: date('Y-m-d'),
+            ':fecha'   => $fecha ?: date('Y-m-d H:i:s'),
             ':kilos'   => $kilos,
             ':clas'    => $clasificacion,
             ':empresa' => $nombre_empresa,

@@ -31,7 +31,7 @@ $existencias = existencias_leer();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'crear_venta') {
     $fecha      = trim($_POST['fecha'] ?? '');
-    $id_usuario = intval($_POST['id_usuario'] ?? 0);
+    $id_usuario = (int)($_SESSION['id_usuario'] ?? 0);
     $idsMat     = $_POST['materiales'] ?? [];
     $precios    = $_POST['precios']    ?? [];
     $cantidades = $_POST['cantidades'] ?? [];
@@ -82,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'crear_venta') {
             $msg_ok = "Venta {$id_ventas} registrada correctamente.";
             auditar('ventas', 'crear', "{$id_ventas} por $" . number_format($total, 2));
         } catch (PDOException $e) { $pdo->rollBack(); $msg_err = "Error: ".$e->getMessage(); }
-    } else { $msg_err = "Elige un usuario y agrega al menos un material con precio y kilos."; }
+    } else { $msg_err = "Agrega al menos un material con precio y kilos."; }
     header("Location: index.php?menu=ventas&msg=".urlencode($msg_ok)."&err=".urlencode($msg_err)); exit;
 }
 
@@ -127,8 +127,16 @@ $total_ventas = count($ventas);
 $activas      = count(array_filter($ventas, fn($v) => $v['estado']==='Activa'));
 $canceladas   = count(array_filter($ventas, fn($v) => $v['estado']==='Cancelada'));
 $ingresos     = array_sum(array_column(array_filter($ventas, fn($v) => $v['estado']==='Activa'), 'total'));
-$usuarios     = $pdo->query("SELECT id_usuario,nombre,apellido_paterno FROM usuarios ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
 $materiales_venta = materiales_leer();
+/* Último precio de venta por material (el precio_kg del catálogo es el de compra) */
+$ultimo_precio_venta = [];
+if ($detTieneMaterial) {
+    try {
+        foreach ($pdo->query("SELECT d.material, d.precio FROM Detalle_ventas d JOIN ventas v ON v.id_ventas = d.id_ventas
+                              WHERE v.estado = 'Activa' AND d.material IS NOT NULL ORDER BY v.fecha ASC, v.id_ventas ASC") as $r)
+            $ultimo_precio_venta[$r['material']] = (float)$r['precio'];
+    } catch (PDOException $e) {}
+}
 
 $ver_id = $_GET['ver'] ?? '';
 $ver_venta = null; $ver_detalle = [];
@@ -186,7 +194,7 @@ $pagina_activa = 'ventas';
                 <td>
                     <a href="index.php?menu=ventas&ver=<?= urlencode($v['id_ventas']) ?>" class="btn-icon" title="Ver detalle"><i class="fa-solid fa-eye"></i></a>
                     <?php if ($v['estado']==='Activa'): ?>
-                        <a href="index.php?menu=tickets&opc=tabla&nuevo=<?= urlencode($v['id_ventas']) ?>" class="btn-icon" title="Generar comprobante"><i class="fa-solid fa-file-invoice"></i></a>
+                        <a href="index.php?menu=tickets&opc=tabla&venta=<?= urlencode($v['id_ventas']) ?>" class="btn-icon" title="Ver comprobante"><i class="fa-solid fa-file-invoice"></i></a>
                         <button class="btn-icon danger" title="Cancelar venta" onclick="confirmarCancelar('<?= e($v['id_ventas']) ?>')">
                             <i class="fa-solid fa-ban"></i>
                         </button>
@@ -210,19 +218,14 @@ $pagina_activa = 'ventas';
             <h3><i class="fa-solid fa-file-invoice-dollar" style="color:var(--green-mid);margin-right:8px"></i>Registrar nueva venta</h3>
             <button class="modal-close" onclick="cerrarModal('modalNueva')"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form method="POST" action="index.php?menu=ventas">
+        <form method="POST" action="index.php?menu=ventas" id="formVenta" onsubmit="return confirmarVenta(event)">
             <input type="hidden" name="action" value="crear_venta">
             <div class="modal-body">
                 <div style="display:flex;gap:14px">
                     <div class="form-row" style="flex:1"><label>Fecha *</label><input type="date" name="fecha" value="<?= date('Y-m-d') ?>" required></div>
                     <div class="form-row" style="flex:1">
-                        <label>Usuario *</label>
-                        <select name="id_usuario" required>
-                            <option value="">-- Seleccionar --</option>
-                            <?php foreach ($usuarios as $u): ?>
-                            <option value="<?= $u['id_usuario'] ?>"><?= e($u['nombre'].' '.$u['apellido_paterno']) ?></option>
-                            <?php endforeach; ?>
-                        </select>
+                        <label>Registra</label>
+                        <input type="text" value="<?= e($_SESSION['nombre'] ?? '') ?>" readonly tabindex="-1" style="background:#f3f4f6;color:var(--text-gray);cursor:default">
                     </div>
                 </div>
                 <div>
@@ -243,13 +246,14 @@ $pagina_activa = 'ventas';
                                 <option value="">-- Elegir --</option>
                                 <?php foreach ($materiales_venta as $m): ?>
                                 <?php $disp = $existencias[$m['id_material']]['existencia'] ?? 0; ?>
-                                <option value="<?= e($m['id_material']) ?>" data-precio="<?= (float)$m['precio_kg'] ?>" data-stock="<?= round($disp, 2) ?>"<?= $disp <= 0 ? ' disabled' : '' ?>><?= e($m['nombre']) ?> — <?= number_format(max(0, $disp), 2) ?> kg disp.</option>
+                                <option value="<?= e($m['id_material']) ?>" data-precio="<?= isset($ultimo_precio_venta[$m['nombre']]) ? $ultimo_precio_venta[$m['nombre']] : '' ?>" data-compra="<?= (float)$m['precio_kg'] ?>" data-stock="<?= round($disp, 2) ?>"<?= $disp <= 0 ? ' disabled' : '' ?>><?= e($m['nombre']) ?> — <?= number_format(max(0, $disp), 2) ?> kg disp.</option>
                                 <?php endforeach; ?>
                             </select>
                             <input type="number" name="precios[]" placeholder="$ / kg" min="0.01" step="0.01" style="border:1.5px solid var(--border);border-radius:10px;padding:10px 12px;font-size:14px;outline:none;width:100%;box-sizing:border-box;background:#fff" oninput="calcTotal()" required>
                             <input type="number" name="cantidades[]" placeholder="kg" min="0.01" step="0.01" style="border:1.5px solid var(--border);border-radius:10px;padding:10px 12px;font-size:14px;outline:none;width:100%;box-sizing:border-box;background:#fff" oninput="calcTotal()" required>
                             <div class="item-sub" style="font-weight:600;color:var(--green-dark);font-size:14px">$0.00</div>
                             <button type="button" class="btn-icon danger" onclick="removeItem(this)"><i class="fa-solid fa-trash-can"></i></button>
+                            <div class="item-aviso" style="grid-column:1/-1;display:none;font-size:12.5px;border-radius:8px;padding:7px 10px;margin-top:-2px"></div>
                         </div>
                     </template>
                     <button type="button" onclick="addItem()" style="width:100%;background:var(--green-light);border:1.5px dashed var(--green-mid);color:var(--green-dark);border-radius:10px;padding:9px;font-size:13px;font-weight:500;cursor:pointer;margin-top:2px">
@@ -308,50 +312,14 @@ $pagina_activa = 'ventas';
 </div>
 <?php endif; ?>
 
-<!-- MODAL CANCELAR VENTA -->
-<div class="modal-overlay" id="modalCancelar">
-    <div class="modal-box" style="width:min(420px,95vw)">
-        <div class="modal-head">
-            <h3><i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b;margin-right:8px"></i>Cancelar venta</h3>
-            <button class="modal-close" onclick="cerrarModal('modalCancelar')"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <div class="modal-body">
-            <p style="color:var(--text-gray);line-height:1.7">¿Seguro que deseas cancelar la venta <strong id="cancelarIdLabel"></strong>?<br>Quedará marcada como <em>Cancelada</em>.</p>
-        </div>
-        <form method="POST" action="index.php?menu=ventas">
-            <input type="hidden" name="action" value="cancelar_venta">
-            <input type="hidden" name="id_ventas" id="cancelarIdInput">
-            <div class="modal-foot">
-                <button type="button" class="btn-cancel" onclick="cerrarModal('modalCancelar')">No, volver</button>
-                <button type="submit" class="btn-accept" style="background:#f59e0b"><i class="fa-solid fa-ban"></i> Sí, cancelar</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- MODAL ELIMINAR VENTA -->
-<div class="modal-overlay" id="modalEliminar">
-    <div class="modal-box" style="width:min(420px,95vw)">
-        <div class="modal-head">
-            <h3><i class="fa-solid fa-trash" style="color:#dc2626;margin-right:8px"></i>Eliminar venta</h3>
-            <button class="modal-close" onclick="cerrarModal('modalEliminar')"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <div class="modal-body">
-            <p style="color:var(--text-gray);line-height:1.7">
-                ¿Seguro que deseas eliminar permanentemente la venta <strong id="eliminarIdLabel"></strong>?<br>
-                <span style="color:#dc2626;font-weight:500">Esta acción no se puede deshacer.</span>
-            </p>
-        </div>
-        <form method="POST" action="index.php?menu=ventas">
-            <input type="hidden" name="action" value="eliminar_venta">
-            <input type="hidden" name="id_ventas" id="eliminarIdInput">
-            <div class="modal-foot">
-                <button type="button" class="btn-cancel" onclick="cerrarModal('modalEliminar')">No, volver</button>
-                <button type="submit" class="btn-accept" style="background:#dc2626"><i class="fa-solid fa-trash"></i> Sí, eliminar</button>
-            </div>
-        </form>
-    </div>
-</div>
+<form method="POST" action="index.php?menu=ventas" id="formCancelarVenta" style="display:none">
+    <input type="hidden" name="action" value="cancelar_venta">
+    <input type="hidden" name="id_ventas" id="cancelarIdInput">
+</form>
+<form method="POST" action="index.php?menu=ventas" id="formEliminarVenta" style="display:none">
+    <input type="hidden" name="action" value="eliminar_venta">
+    <input type="hidden" name="id_ventas" id="eliminarIdInput">
+</form>
 
 <script>
 function abrirModal(id)  { document.getElementById(id).classList.add('open'); }
@@ -359,15 +327,22 @@ function cerrarModal(id) { document.getElementById(id).classList.remove('open');
 document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target===o) o.classList.remove('open'); }));
 
 function confirmarCancelar(id) {
-    document.getElementById('cancelarIdLabel').textContent = id;
-    document.getElementById('cancelarIdInput').value = id;
-    abrirModal('modalCancelar');
+    confirmar({
+        tipo: 'warning', icono: 'fa-ban',
+        titulo:  '¿Cancelar venta?',
+        mensaje: 'La venta <strong>' + escHtml(id) + '</strong> quedará marcada como <em>Cancelada</em>.',
+        textoOk: 'Sí, cancelar', textoCancelar: 'No, volver',
+        onOk: () => { document.getElementById('cancelarIdInput').value = id; document.getElementById('formCancelarVenta').submit(); }
+    });
 }
 
 function confirmarEliminar(id) {
-    document.getElementById('eliminarIdLabel').textContent = id;
-    document.getElementById('eliminarIdInput').value = id;
-    abrirModal('modalEliminar');
+    confirmar({
+        titulo:  '¿Eliminar venta?',
+        mensaje: 'Se eliminará permanentemente la venta <strong>' + escHtml(id) + '</strong>. Esta acción no se puede deshacer.',
+        textoOk: 'Sí, eliminar', textoCancelar: 'No, volver',
+        onOk: () => { document.getElementById('eliminarIdInput').value = id; document.getElementById('formEliminarVenta').submit(); }
+    });
 }
 
 function addItem() {
@@ -375,10 +350,13 @@ function addItem() {
 }
 function selMat(sel) {
     const row = sel.closest('.item-row');
-    const precio = sel.selectedOptions[0]?.dataset.precio;
-    if (precio) row.querySelector('[name="precios[]"]').value = precio;
+    const op = sel.selectedOptions[0], inpP = row.querySelector('[name="precios[]"]');
+    const compra = op?.dataset.compra;
+    inpP.value = op?.dataset.precio || '';
+    inpP.placeholder = compra ? 'compra $' + compra : '$ / kg';
+    inpP.title = compra ? 'Lo compra a $' + compra + '/kg' : '';
     const stock = sel.selectedOptions[0]?.dataset.stock, kg = row.querySelector('[name="cantidades[]"]');
-    if (stock !== undefined) { kg.max = stock; kg.placeholder = 'máx ' + stock; } else { kg.removeAttribute('max'); kg.placeholder = 'kg'; }
+    kg.removeAttribute('max'); kg.placeholder = stock !== undefined ? 'máx ' + stock : 'kg';
     calcTotal();
 }
 function removeItem(btn) {
@@ -389,10 +367,86 @@ function calcTotal() {
     let t = 0;
     document.querySelectorAll('.item-row').forEach(r => {
         const sub = (parseFloat(r.querySelector('[name="precios[]"]').value) || 0) * (parseFloat(r.querySelector('[name="cantidades[]"]').value) || 0);
+        const inpP = r.querySelector('[name="precios[]"]'), compra = parseFloat(r.querySelector('[name="materiales[]"]').selectedOptions[0]?.dataset.compra) || 0;
+        const p = parseFloat(inpP.value) || 0;
+        inpP.style.borderColor = p && compra && p <= compra ? '#dc2626' : '';
+        inpP.style.color = p && compra && p <= compra ? '#dc2626' : '';
         r.querySelector('.item-sub').textContent = '$' + sub.toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2});
         t += sub;
     });
     document.getElementById('totalDisplay').textContent = '$' + t.toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2});
+    revisarRenglones();
+}
+
+const fmtMx = v => '$' + v.toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtKg = v => v.toLocaleString('es-MX', {maximumFractionDigits:2}) + ' kg';
+
+/* Lee los renglones y detecta faltante de existencia o venta por debajo del costo */
+function revisarRenglones() {
+    const filas = [], pedido = {};
+    document.querySelectorAll('.item-row').forEach(r => {
+        const op = r.querySelector('[name="materiales[]"]').selectedOptions[0];
+        const f = {
+            r, id: op?.value || '', nombre: op?.value ? op.textContent.split(' — ')[0].trim() : '',
+            stock: parseFloat(op?.dataset.stock) || 0, compra: parseFloat(op?.dataset.compra) || 0,
+            precio: parseFloat(r.querySelector('[name="precios[]"]').value) || 0,
+            kg: parseFloat(r.querySelector('[name="cantidades[]"]').value) || 0,
+        };
+        if (f.id) pedido[f.id] = (pedido[f.id] || 0) + f.kg;
+        filas.push(f);
+    });
+    let falta = false, perdida = false;
+    filas.forEach(f => {
+        const av = f.r.querySelector('.item-aviso'), msgs = [];
+        f.excede = f.id && pedido[f.id] > f.stock + 0.0001;
+        f.pierde = f.id && f.precio > 0 && f.compra > 0 && f.precio <= f.compra;
+        if (f.excede) { falta = true; msgs.push(`<b>No hay suficiente ${escHtml(f.nombre)}:</b> pide ${fmtKg(pedido[f.id])} y solo hay ${fmtKg(f.stock)} disponibles.`); }
+        if (f.pierde) { perdida = true; msgs.push(`<b>Precio por debajo del costo:</b> usted lo compra a ${fmtMx(f.compra)}/kg` + (f.kg ? `; perdería ${fmtMx((f.compra - f.precio) * f.kg)} en este renglón.` : '.')); }
+        const kgInp = f.r.querySelector('[name="cantidades[]"]');
+        kgInp.style.borderColor = f.excede ? '#dc2626' : ''; kgInp.style.color = f.excede ? '#dc2626' : '';
+        av.innerHTML = msgs.join('<br>');
+        av.style.display = msgs.length ? 'block' : 'none';
+        av.style.background = f.excede ? '#fef2f2' : '#fffbeb';
+        av.style.color = f.excede ? '#b91c1c' : '#92400e';
+        av.style.border = '1px solid ' + (f.excede ? '#fecaca' : '#fde68a');
+    });
+    return { filas: filas.filter(f => f.id), falta, perdida };
+}
+
+let ventaConfirmada = false;
+function confirmarVenta(e) {
+    if (ventaConfirmada) return true;
+    e.preventDefault();
+    const form = document.getElementById('formVenta');
+    if (!form.reportValidity()) return false;
+    const { filas, falta, perdida } = revisarRenglones();
+    if (falta) {
+        avisar({ titulo: 'Existencia insuficiente', tipo: 'danger', icono: 'fa-box-open',
+                 mensaje: 'Uno o más materiales superan lo que hay en bodega. Ajuste los kilos marcados en rojo.' });
+        return false;
+    }
+    let total = 0, ganancia = 0, costoConocido = true;
+    const lineas = filas.map(f => {
+        const sub = f.precio * f.kg; total += sub;
+        if (f.compra > 0) ganancia += (f.precio - f.compra) * f.kg; else costoConocido = false;
+        return `<tr><td style="text-align:left;padding:4px 6px">${escHtml(f.nombre)}</td><td style="text-align:right;padding:4px 6px">${fmtKg(f.kg)}</td>
+                <td style="text-align:right;padding:4px 6px">${fmtMx(f.precio)}</td><td style="text-align:right;padding:4px 6px"><strong>${fmtMx(sub)}</strong></td></tr>`;
+    }).join('');
+    const fecha = form.querySelector('[name="fecha"]').value.split('-').reverse().join('/');
+    let html = `<div style="text-align:left;font-size:13px;margin-bottom:8px">Fecha: <strong>${fecha}</strong></div>
+        <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:10px">
+        <tr style="color:var(--text-gray);font-size:11.5px"><th style="text-align:left;padding:4px 6px">Material</th><th style="text-align:right;padding:4px 6px">Kilos</th><th style="text-align:right;padding:4px 6px">$/kg</th><th style="text-align:right;padding:4px 6px">Subtotal</th></tr>
+        ${lineas}</table>
+        <div style="font-size:16px">Total: <strong>${fmtMx(total)}</strong></div>`;
+    if (costoConocido) html += `<div style="font-size:13px;margin-top:4px;color:${ganancia >= 0 ? '#15803d' : '#b91c1c'}">Ganancia estimada contra costo de compra: <strong>${fmtMx(ganancia)}</strong></div>`;
+    if (perdida) html += `<div style="margin-top:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:8px 10px;font-size:12.5px">⚠ Hay materiales con precio igual o menor a lo que pagó por ellos.</div>`;
+    confirmar({
+        titulo: perdida ? '¿Vender con pérdida?' : '¿Confirmar venta?',
+        mensaje: html, tipo: perdida ? 'warning' : 'success', icono: 'fa-file-invoice-dollar',
+        textoOk: perdida ? 'Vender de todos modos' : 'Confirmar venta', textoCancelar: 'Revisar',
+        onOk: () => { ventaConfirmada = true; form.submit(); }
+    });
+    return false;
 }
 addItem();
 

@@ -133,45 +133,6 @@ input.input-error {
     border-color: #e53e3e !important;
     box-shadow: 0 0 0 2px rgba(229,62,62,0.15) !important;
 }
-.confirm-overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.45);
-    backdrop-filter: blur(4px); z-index: 9999;
-    display: flex; align-items: center; justify-content: center;
-    opacity: 0; pointer-events: none; transition: opacity .2s ease;
-}
-.confirm-overlay.active { opacity: 1; pointer-events: all; }
-.confirm-box {
-    background: #fff; border-radius: 16px; padding: 32px 28px 24px;
-    max-width: 380px; width: 90%;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.18);
-    transform: scale(.93) translateY(8px);
-    transition: transform .22s cubic-bezier(.34,1.56,.64,1);
-    text-align: center;
-}
-.confirm-overlay.active .confirm-box { transform: scale(1) translateY(0); }
-.confirm-icon {
-    width: 56px; height: 56px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 24px; margin: 0 auto 16px;
-}
-.confirm-icon.danger  { background: #fff0f0; color: #e53e3e; }
-.confirm-icon.warning { background: #fffbea; color: #d97706; }
-.confirm-icon.info    { background: #eff6ff; color: #3b82f6; }
-.confirm-title { font-size: 17px; font-weight: 700; color: #1a1a2e; margin-bottom: 8px; }
-.confirm-msg   { font-size: 14px; color: #6b7280; line-height: 1.5; margin-bottom: 24px; }
-.confirm-btns  { display: flex; gap: 10px; justify-content: center; }
-.confirm-btns button {
-    flex: 1; padding: 10px 0; border-radius: 10px; border: none;
-    font-size: 14px; font-weight: 600; cursor: pointer;
-    transition: filter .15s, transform .1s;
-}
-.confirm-btns button:active { transform: scale(.97); }
-.confirm-btn-cancel { background: #f3f4f6; color: #374151; }
-.confirm-btn-cancel:hover { filter: brightness(.94); }
-.confirm-btn-ok { background: #e53e3e; color: #fff; }
-.confirm-btn-ok:hover { filter: brightness(1.08); }
-.confirm-btn-ok.warning-btn { background: #d97706; }
-.confirm-btn-ok.info-btn    { background: #3b82f6; }
 </style>
 
 <div class="section-header">
@@ -412,21 +373,6 @@ input.input-error {
     </div>
 </div>
 
-<!-- ── CONFIRMACIÓN ── -->
-<div class="confirm-overlay" id="confirmOverlay">
-    <div class="confirm-box">
-        <div class="confirm-icon" id="confirmIconWrap">
-            <i class="fa-solid" id="confirmIcon"></i>
-        </div>
-        <div class="confirm-title" id="confirmTitle"></div>
-        <div class="confirm-msg"   id="confirmMsg"></div>
-        <div class="confirm-btns">
-            <button class="confirm-btn-cancel" onclick="cerrarConfirm()">Cancelar</button>
-            <button class="confirm-btn-ok"     id="confirmBtnOk">Aceptar</button>
-        </div>
-    </div>
-</div>
-
 <!-- Formularios ocultos -->
 <form method="POST" action="index.php?menu=usuarios&opc=tabla" id="formToggle" style="display:none">
     <input type="hidden" name="action" value="toggle_activo">
@@ -485,43 +431,13 @@ function validarFormulario(form) {
     return valido;
 }
 
-let _confirmCallback = null;
-
-function mostrarConfirm({ tipo = 'danger', icono, titulo, mensaje, txtOk = 'Aceptar', onOk }) {
-    const overlay  = document.getElementById('confirmOverlay');
-    const iconWrap = document.getElementById('confirmIconWrap');
-    const icon     = document.getElementById('confirmIcon');
-    const btnOk    = document.getElementById('confirmBtnOk');
-
-    iconWrap.className = `confirm-icon ${tipo}`;
-    icon.className     = `fa-solid ${icono}`;
-    btnOk.className    = `confirm-btn-ok ${tipo === 'warning' ? 'warning-btn' : tipo === 'info' ? 'info-btn' : ''}`;
-    document.getElementById('confirmTitle').textContent = titulo;
-    document.getElementById('confirmMsg').textContent   = mensaje;
-    btnOk.textContent = txtOk;
-
-    _confirmCallback = onOk;
-    overlay.classList.add('active');
-    overlay.onclick = e => { if (e.target === overlay) cerrarConfirm(); };
-}
-
-function cerrarConfirm() {
-    document.getElementById('confirmOverlay').classList.remove('active');
-    _confirmCallback = null;
-}
-
-document.getElementById('confirmBtnOk').addEventListener('click', () => {
-    const cb = _confirmCallback;
-    cerrarConfirm();
-    if (cb) cb();
-});
 
 function confirmarEliminar(id, nombre) {
-    mostrarConfirm({
+    confirmar({
         tipo: 'danger', icono: 'fa-trash-can',
-        titulo: 'Eliminar usuario',
-        mensaje: `¿Está seguro de eliminar a ${nombre}? Esta acción no se puede deshacer.`,
-        txtOk: 'Sí, eliminar',
+        titulo: '¿Eliminar usuario?',
+        mensaje: `Se eliminará a <strong>${escHtml(nombre)}</strong>. Esta acción no se puede deshacer.`,
+        textoOk: 'Sí, eliminar',
         onOk: () => {
             document.getElementById('eliminar_id').value = id;
             document.getElementById('formEliminar').submit();

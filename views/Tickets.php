@@ -133,6 +133,23 @@ if (!empty($_GET['imprimir'])) {
     }
 }
 
+/* Comprobante de una venta (desde el módulo de Ventas) */
+$venta_sel       = trim($_GET['venta'] ?? '');
+$auto_imprimir   = true;
+$sin_comprobante = '';
+if ($venta_sel !== '' && !$doc) {
+    foreach ($lista as $c) {
+        if ($c['tipo_origen'] === 'Venta' && $c['id_origen'] === $venta_sel && $c['estado'] === 'Emitida') { $doc = $c; break; }
+    }
+    if ($doc) {
+        $doc['lineas'] = json_decode($doc['detalle'], true) ?: [];
+        $auto_imprimir = false;
+    } else {
+        $sin_comprobante = $venta_sel;
+    }
+}
+$url_volver = $venta_sel !== '' ? 'index.php?menu=ventas' : 'index.php?menu=tickets&opc=tabla';
+
 $buscar = trim($_GET['buscar'] ?? '');
 if ($buscar !== '') {
     $lista = array_filter($lista, function ($c) use ($buscar) {
@@ -146,8 +163,13 @@ include 'layout_header.php';
 
 <?php if ($doc): ?>
 <style>
-@media print { body>*:not(#pa){display:none!important} #pa{display:block!important;margin:0!important;border:none!important;max-width:none!important} #pa .pab{display:none!important} }
-#pa{display:none;max-width:780px;margin:30px auto;font-family:'Roboto',sans-serif;border:1.5px solid #1a5632;border-radius:12px;padding:34px 40px;color:#1f2937;background:#fff}
+@media print {
+    .sidebar,.top-bar{display:none!important}
+    html,body,.main-content,.sections-wrap{display:block!important;height:auto!important;overflow:visible!important;background:#fff!important;padding:0!important;margin:0!important}
+    #pa{margin:0!important;border:none!important;max-width:none!important;padding:0!important}
+    #pa .pab{display:none!important}
+}
+#pa{display:block;max-width:780px;margin:30px auto;font-family:'Roboto',sans-serif;border:1.5px solid #1a5632;border-radius:12px;padding:34px 40px;color:#1f2937;background:#fff}
 #pa .hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1a5632;padding-bottom:14px;margin-bottom:18px}
 #pa .emp{font-size:22px;font-weight:700;color:#1a5632} #pa .emp small{display:block;font-size:12px;font-weight:400;color:#6b7280}
 #pa .fo{text-align:right} #pa .fo b{font-size:20px;color:#1a5632} #pa .fo span{display:block;font-size:12.5px;color:#6b7280}
@@ -193,12 +215,12 @@ include 'layout_header.php';
     <div class="ft">Documento informativo de Recicladora Diaz; no sustituye una factura fiscal (CFDI).</div>
     <div class="pab">
         <button onclick="window.print()" class="btn-primary"><i class="fa-solid fa-print"></i> Imprimir</button>
-        <a href="index.php?menu=tickets&opc=tabla" style="padding:9px 20px;border-radius:30px;border:1px solid #e5e7eb;background:#fff;font-size:14px;text-decoration:none;color:#374151;display:inline-flex;align-items:center;gap:6px;">
+        <a href="<?= e($url_volver) ?>" style="padding:9px 20px;border-radius:30px;border:1px solid #e5e7eb;background:#fff;font-size:14px;text-decoration:none;color:#374151;display:inline-flex;align-items:center;gap:6px;">
             <i class="fa-solid fa-arrow-left"></i> Volver
         </a>
     </div>
 </div>
-<script>window.onload=()=>window.print();</script>
+<?php if ($auto_imprimir): ?><script>window.onload=()=>window.print();</script><?php endif; ?>
 <?php include 'layout_footer.php'; return; endif; ?>
 
 <?php foreach ([$errTabla, $_GET['err'] ?? ''] as $msg): if ($msg): ?>
@@ -245,7 +267,7 @@ include 'layout_header.php';
                 <td style="white-space:nowrap">
                     <a class="btn-icon" title="Imprimir" href="index.php?menu=tickets&opc=tabla&imprimir=<?= urlencode($c['folio']) ?>"><i class="fa-solid fa-print"></i></a>
                     <?php if ($c['estado'] === 'Emitida'): ?>
-                    <form method="POST" action="index.php?menu=tickets&opc=tabla" style="display:inline" onsubmit="return confirm('¿Cancelar el comprobante <?= e($c['folio']) ?>?')">
+                    <form method="POST" action="index.php?menu=tickets&opc=tabla" style="display:inline" onsubmit="return confirmarEnvio(this, <?= e(json_encode(['tipo' => 'warning', 'icono' => 'fa-ban', 'titulo' => '¿Cancelar comprobante?', 'mensaje' => 'El comprobante <strong>' . e($c['folio']) . '</strong> quedará marcado como cancelado.', 'textoOk' => 'Sí, cancelar', 'textoCancelar' => 'No, volver'], JSON_UNESCAPED_UNICODE)) ?>)">
                         <input type="hidden" name="action" value="cancelar"><input type="hidden" name="folio" value="<?= e($c['folio']) ?>">
                         <button class="btn-icon danger" title="Cancelar"><i class="fa-solid fa-ban"></i></button>
                     </form>
@@ -316,12 +338,36 @@ function elegirOrigen() {
     const c = document.getElementById('cmp_cliente');
     if (o.cliente && !c.value) c.value = o.cliente;
 }
-const pre = new URLSearchParams(location.search).get('nuevo');
-if (pre) {
+function abrirNuevoComprobante(venta) {
     const sel = document.getElementById('cmp_origen');
-    for (const op of sel.options) if (op.value === 'Venta|' + pre) { sel.value = op.value; break; }
-    elegirOrigen(); openModal('modal-nuevo');
+    for (const op of sel.options) if (op.value === 'Venta|' + venta) { sel.value = op.value; break; }
+    elegirOrigen();
+    openModal('modal-nuevo');
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+    const pre = new URLSearchParams(location.search).get('nuevo');
+    if (pre) abrirNuevoComprobante(pre);
+<?php if ($sin_comprobante !== ''): ?>
+    const venta = <?= json_encode($sin_comprobante, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+    const disponible = !!ORIGENES['Venta|' + venta];
+    if (disponible) {
+        confirmar({
+            tipo: 'info', icono: 'fa-file-circle-exclamation',
+            titulo: 'Esta venta no tiene comprobante',
+            mensaje: 'La venta <strong>' + escHtml(venta) + '</strong> todavía no tiene un comprobante emitido. ¿Desea generarlo ahora?',
+            textoOk: 'Generar comprobante', textoCancelar: 'Ahora no',
+            onOk: () => abrirNuevoComprobante(venta)
+        });
+    } else {
+        avisar({
+            tipo: 'warning', icono: 'fa-file-circle-exclamation',
+            titulo: 'Sin comprobante',
+            mensaje: 'La venta <strong>' + escHtml(venta) + '</strong> no tiene un comprobante emitido y no está disponible para generarlo (puede estar cancelada).'
+        });
+    }
+<?php endif; ?>
+});
 </script>
 
 <?php include 'layout_footer.php'; ?>

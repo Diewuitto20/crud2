@@ -1,1 +1,12 @@
-[]
+[
+    {
+        "id": "6b04410bc813b",
+        "nombre": "recolección mensual de pet",
+        "material": "PET",
+        "meta_kg": 500,
+        "mes": 11,
+        "año": 2026,
+        "descripcion": "juntar la mayor parte de pet",
+        "creado_en": "2026-11-23 07:35:07"
+    }
+]
