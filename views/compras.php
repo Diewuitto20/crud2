@@ -118,11 +118,11 @@ function badge_material(string $m): string {
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>FECHA</th>
-                        <th>MATERIAL</th>
-                        <th>CANTIDAD</th>
-                        <th>PRECIO/KG</th>
-                        <th>TOTAL</th>
+                        <th>Fecha</th>
+                        <th>Material</th>
+                        <th>Cantidad</th>
+                        <th>Precio/kg</th>
+                        <th>Total</th>
                         <th style="width:80px"></th>
                     </tr>
                 </thead>
@@ -213,35 +213,38 @@ function badge_material(string $m): string {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 16px;
-    margin-bottom: 24px;
+    margin-bottom: 32px;
 }
-.exist-titulo { font-size:13px; font-weight:600; color:var(--text-gray); margin:4px 0 10px; }
-.exist-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; margin-bottom:20px; }
-.exist-card { background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:4px; box-shadow:var(--shadow-sm); }
+.exist-titulo { font-family:var(--font-display); font-size:17px; font-weight:600; letter-spacing:-.015em; color:var(--text-dark); margin:8px 0 14px; }
+.exist-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:16px; margin-bottom:32px; }
+.exist-card { background:var(--white); border:1px solid var(--border); border-radius:var(--radius-card); padding:18px 20px; display:flex; flex-direction:column; gap:4px; }
 .exist-nombre { font-size:13px; color:var(--text-gray); font-weight:500; }
-.exist-card strong { font-size:20px; }
+.exist-card strong { font-family:var(--font-display); font-size:24px; font-weight:600; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
 .exist-card small { font-size:11.5px; color:var(--text-gray); }
 .resumen-card {
     border-radius: var(--radius-card);
     padding: 20px 24px;
     border: 1px solid var(--border);
 }
-.resumen-card--purple { background: #faf5ff; border-color: #e9d5ff; }
-.resumen-card--blue   { background: #eff6ff; border-color: #bfdbfe; }
+.resumen-card--purple,
+.resumen-card--blue   { background: var(--white); border-color: var(--border); }
 .resumen-label {
     font-size: 13px;
     font-weight: 500;
     margin-bottom: 6px;
 }
-.resumen-card--purple .resumen-label { color: #7c3aed; }
-.resumen-card--blue   .resumen-label { color: #1d4ed8; }
+.resumen-card--purple .resumen-label,
+.resumen-card--blue   .resumen-label { color: var(--text-gray); }
 .resumen-valor {
-    font-size: 28px;
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -.025em;
+    font-variant-numeric: tabular-nums;
     margin: 0;
 }
-.resumen-card--purple .resumen-valor { color: #6d28d9; }
-.resumen-card--blue   .resumen-valor { color: #1d4ed8; }
+.resumen-card--purple .resumen-valor,
+.resumen-card--blue   .resumen-valor { color: var(--text-dark); }
 
 .form-grid-2 {
     display: grid;

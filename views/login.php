@@ -163,81 +163,122 @@ function old(string $key, string $action_required = '', string $default = ''): s
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Autenticación – Recicladora Diaz</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root {
-            --bg-page:     #f4f6f8;
-            --bg-box:      #e8eaed;
-            --white:       #ffffff;
-            --text-dark:   #2d2d2d;
-            --text-gray:   #6b7280;
-            --green-dark:  #1a5632;
-            --green-mid:   #2e7d52;
-            --btn-blue:    #93c5fd;
-            --btn-blue-h:  #60a5fa;
-            --red:         #dc2626;
-            --green-ok:    #16a34a;
-            --radius-pill: 30px;
-            --radius-box:  20px;
-            --shadow-sm:   0 2px 8px rgba(0,0,0,.08);
-            --shadow-md:   0 6px 20px rgba(0,0,0,.12);
-            --transition:  .2s ease;
+            --canvas:       #F5F5F7;
+            --surface:      #FFFFFF;
+            --ink:          #1D1D1F;
+            --ink-2:        #6E6E73;
+            --ink-3:        #86868B;
+            --line:         rgba(0,0,0,.08);
+            --line-strong:  rgba(0,0,0,.16);
+            --fill-2:       rgba(0,0,0,.06);
+            --accent:       #0A7D4F;
+            --accent-hover: #086B43;
+            --accent-soft:  #E8F3EC;
+            --accent-ring:  rgba(10,125,79,.22);
+            --red:          #DC2626;
+            --font:         -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --ease:         cubic-bezier(.16,1,.3,1);
         }
         *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
-        body { font-family:'Roboto',sans-serif; background:var(--bg-page); min-height:100vh; display:flex; justify-content:center; align-items:center; }
-        .auth-card { background:var(--bg-box); width:min(820px,95vw); border-radius:var(--radius-box); display:flex; overflow:hidden; box-shadow:var(--shadow-md); }
-        .auth-left { flex:0 0 280px; background:linear-gradient(160deg,#1a5632 0%,#2e7d52 100%); display:flex; flex-direction:column; justify-content:center; align-items:center; padding:40px 24px; gap:20px; transition:all .3s ease; }
-        .logo-box { width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,.15); border:3px solid rgba(255,255,255,.4); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#fff; text-align:center; letter-spacing:.5px; line-height:1.4; }
-        .logo-box i { font-size:32px; margin-bottom:6px; }
-        .auth-subtitle { color:rgba(255,255,255,.85); font-size:15px; font-weight:400; letter-spacing:.3px; }
-        .auth-right { flex:1; padding:44px 40px; display:flex; flex-direction:column; justify-content:center; background:var(--white); }
-        .view { display:none; flex-direction:column; align-items:center; gap:0; }
+        body {
+            font-family:var(--font); font-size:14px; line-height:1.45; color:var(--ink); background:var(--canvas);
+            min-height:100vh; display:flex; justify-content:center; align-items:center; padding:96px 16px;
+            -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+        }
+        button, input { font-family:inherit; }
+        :focus-visible { outline:3px solid var(--accent-ring); outline-offset:2px; }
+
+        .auth-card {
+            width:min(420px, 100%); display:flex; flex-direction:column; padding:44px 40px 36px;
+            background:var(--surface); border:1px solid var(--line); border-radius:28px;
+            animation:cardIn .7s var(--ease) both;
+        }
+        @keyframes cardIn { from{opacity:0;transform:translateY(16px) scale(.98)} to{opacity:1;transform:none} }
+
+        .auth-left { display:flex; flex-direction:column; align-items:center; gap:4px; margin-bottom:28px; text-align:center; }
+        .logo-box { display:flex; flex-direction:column; align-items:center; gap:14px; font-family:var(--font-display); font-size:17px; font-weight:600; letter-spacing:-.015em; color:var(--ink); }
+        .logo-box i {
+            width:56px; height:56px; border-radius:16px; display:grid; place-items:center;
+            background:var(--accent); color:#fff; font-size:24px;
+        }
+        .auth-subtitle { font-size:13px; color:var(--ink-2); }
+        .auth-right { display:flex; flex-direction:column; }
+
+        .view { display:none; flex-direction:column; align-items:stretch; }
         .view.active { display:flex; }
-        .view-title { font-size:22px; font-weight:600; color:var(--text-dark); margin-bottom:24px; text-align:center; }
-        .alert { width:100%; max-width:340px; padding:10px 16px; border-radius:10px; font-size:13.5px; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
-        .alert-error   { background:#fef2f2; color:var(--red);      border:1px solid #fca5a5; }
-        .alert-success { background:#f0fdf4; color:var(--green-ok); border:1px solid #86efac; }
-        .input-wrap { display:flex; align-items:center; background:#f9fafb; border:1.5px solid #e5e7eb; border-radius:var(--radius-pill); padding:10px 18px; width:100%; max-width:340px; margin-bottom:14px; transition:border-color var(--transition),box-shadow var(--transition); }
-        .input-wrap:focus-within { border-color:var(--green-mid); box-shadow:0 0 0 3px rgba(46,125,82,.12); background:var(--white); }
-        .input-wrap i { color:var(--text-gray); font-size:16px; margin-right:12px; width:20px; text-align:center; flex-shrink:0; }
-        .input-wrap input { border:none; outline:none; font-size:14.5px; width:100%; background:transparent; color:var(--text-dark); }
-        .input-wrap input::placeholder { color:#9ca3af; }
-        .link-small { font-size:13px; color:var(--green-mid); text-decoration:none; margin-bottom:20px; display:block; text-align:center; background:none; border:none; cursor:pointer; }
-        .link-small:hover { text-decoration:underline; }
-        .btn-group { display:flex; gap:12px; justify-content:center; width:100%; margin-top:6px; }
-        .btn { flex:1; max-width:150px; padding:11px 20px; border-radius:var(--radius-pill); font-size:14.5px; font-weight:500; cursor:pointer; border:none; transition:background var(--transition),transform var(--transition),box-shadow var(--transition); box-shadow:var(--shadow-sm); letter-spacing:.2px; }
-        .btn:active { transform:scale(.97); }
-        .btn-primary   { background:var(--green-dark); color:#fff; }
-        .btn-primary:hover { background:var(--green-mid); box-shadow:var(--shadow-md); }
-        .btn-secondary { background:var(--white); color:var(--text-dark); border:1.5px solid #d1d5db; }
-        .btn-secondary:hover { background:#f3f4f6; }
-        .btn-blue  { background:var(--btn-blue); color:var(--text-dark); }
-        .btn-blue:hover { background:var(--btn-blue-h); }
-        .btn-ghost { background:transparent; color:var(--green-mid); box-shadow:none; border:1.5px solid #d1d5db; }
-        .btn-ghost:hover { background:#f0fdf4; }
-        .captcha-box { display:flex; align-items:center; justify-content:space-between; background:#f9fafb; border:1.5px solid #e5e7eb; border-radius:var(--radius-pill); padding:10px 18px; width:100%; max-width:280px; margin-bottom:20px; gap:10px; }
-        .captcha-box input[type="checkbox"] { width:18px; height:18px; accent-color:var(--green-dark); cursor:pointer; }
-        .captcha-box span { font-size:13.5px; color:var(--text-dark); flex:1; }
-        .captcha-box i { font-size:18px; color:var(--text-gray); }
-        .recover-text { text-align:center; font-size:13.5px; color:var(--text-gray); max-width:300px; margin-bottom:20px; line-height:1.6; }
+        .view-title {
+            font-family:var(--font-display); font-size:32px; font-weight:700; letter-spacing:-.03em; line-height:1.1;
+            color:var(--ink); text-align:center; margin-bottom:28px;
+        }
+
+        .alert { width:100%; padding:11px 14px; border-radius:12px; font-size:13.5px; line-height:1.4; margin-bottom:16px; display:flex; align-items:flex-start; gap:9px; }
+        .alert i { margin-top:2px; }
+        .alert-error   { background:#FEF2F2; color:#B91C1C; }
+        .alert-success { background:var(--accent-soft); color:#08643F; }
+
+        .input-wrap {
+            display:flex; align-items:center; width:100%; height:48px; padding:0 16px; margin-bottom:12px;
+            background:var(--surface); border:1px solid var(--line-strong); border-radius:12px;
+            transition:border-color .2s var(--ease), box-shadow .2s var(--ease);
+        }
+        .input-wrap:focus-within { border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-ring); }
+        .input-wrap i { width:18px; margin-right:12px; flex-shrink:0; text-align:center; font-size:14px; color:var(--ink-3); transition:color .2s var(--ease); }
+        .input-wrap:focus-within i { color:var(--accent); }
+        .input-wrap input { flex:1; min-width:0; height:100%; border:none; outline:none; background:transparent; font-size:15px; color:var(--ink); }
+        .input-wrap input::placeholder { color:var(--ink-3); }
+
+        .link-small {
+            align-self:center; margin:4px 0 22px; padding:4px 6px; border:none; background:none; border-radius:6px;
+            font-size:13px; color:var(--accent); text-decoration:none; cursor:pointer;
+        }
+        .link-small:hover { text-decoration:underline; text-underline-offset:3px; }
+
+        .btn-group { display:flex; flex-direction:column; gap:10px; width:100%; margin-top:6px; }
+        .btn-group .btn-primary { order:-1; }
+        .btn {
+            width:100%; height:46px; padding:0 20px; border:none; border-radius:980px; cursor:pointer;
+            font-size:15px; font-weight:500; letter-spacing:-.005em;
+            transition:background-color .2s var(--ease), color .2s var(--ease), transform .45s var(--ease);
+        }
+        .btn:hover  { transform:translateY(-1px); }
+        .btn:active { transform:scale(.98); transition-duration:.1s; }
+        .btn-primary { background:var(--accent); color:#fff; }
+        .btn-primary:hover { background:var(--accent-hover); }
+        .btn-secondary, .btn-blue { background:var(--fill-2); color:var(--ink); }
+        .btn-secondary:hover, .btn-blue:hover { background:rgba(0,0,0,.1); }
+        .btn-ghost { background:transparent; color:var(--accent); }
+        .btn-ghost:hover { background:var(--accent-soft); }
+
+        .captcha-box {
+            display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; height:48px; padding:0 16px; margin-bottom:20px;
+            background:var(--canvas); border:1px solid var(--line); border-radius:12px;
+        }
+        .captcha-box input[type="checkbox"] { width:18px; height:18px; accent-color:var(--accent); cursor:pointer; }
+        .captcha-box span { flex:1; font-size:14px; color:var(--ink); }
+        .captcha-box i { font-size:15px; color:var(--ink-3); }
+        .recover-text { text-align:center; font-size:14px; color:var(--ink-2); line-height:1.55; margin:-12px 0 24px; }
+
         .field-error {
-            display: none; color: #e53e3e; font-size: 12px; margin-top: 2px;
-            align-items: center; gap: 5px; animation: fadeIn .15s ease;
-            padding-left: 8px;
+            display:none; align-items:center; gap:5px; padding-left:4px; margin-top:2px;
+            color:var(--red); font-size:12px; animation:fadeIn .2s var(--ease);
         }
-        .field-error.visible { display: flex; }
-        .field-error i { font-size: 11px; flex-shrink: 0; }
-        @keyframes fadeIn {
-            from { opacity:0; transform:translateY(-3px); }
-            to   { opacity:1; transform:translateY(0); }
-        }
+        .field-error.visible { display:flex; }
+        .field-error i { font-size:11px; flex-shrink:0; }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(-3px)} to{opacity:1;transform:translateY(0)} }
+
         @media (max-width:600px) {
-            .auth-card { flex-direction:column; }
-            .auth-left { flex:none; padding:28px; flex-direction:row; gap:16px; }
-            .auth-right { padding:32px 24px; }
-            .logo-box { width:72px; height:72px; font-size:11px; }
-            .logo-box i { font-size:22px; }
+            body { padding:48px 16px; align-items:flex-start; }
+            .auth-card { padding:36px 24px 28px; border-radius:24px; }
+            .view-title { font-size:28px; }
+        }
+        @media (prefers-reduced-motion:reduce) {
+            *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
         }
     </style>
 </head>
@@ -246,14 +287,15 @@ function old(string $key, string $action_required = '', string $default = ''): s
     <div class="auth-left" id="auth-left">
         <div class="logo-box">
             <i class="fa-solid fa-recycle"></i>
-            Recicladora<br>Diaz
+            <span>Recicladora Diaz</span>
         </div>
-        <div class="auth-subtitle">Autenticación</div>
+        <div class="auth-subtitle">Panel de administración</div>
     </div>
     <div class="auth-right">
 
         <!-- LOGIN -->
         <div id="view-login" class="view <?= $current_view === 'login' ? 'active' : '' ?>">
+            <div class="view-title">Inicia sesión</div>
             <?php if ($success_message && $current_view === 'login'): ?>
                 <div class="alert alert-success"><i class="fa-solid fa-circle-check"></i><?= htmlspecialchars($success_message) ?></div>
             <?php endif; ?>

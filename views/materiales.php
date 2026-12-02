@@ -118,18 +118,17 @@ $categorias_predefinidas = ['Plástico PET', 'HDPE', 'Cartón', 'Aluminio', 'Met
 .mat-cat-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 14px;
-    margin-bottom: 24px;
+    gap: 16px;
+    margin-bottom: 32px;
 }
 .mat-cat-card {
     background: var(--white);
     border: 1px solid var(--border);
     border-radius: var(--radius-card);
-    padding: 16px 18px;
-    box-shadow: var(--shadow-sm);
+    padding: 18px 20px;
 }
 .mat-cat-name { font-size:13px; color:var(--text-gray); margin-bottom:4px; }
-.mat-cat-num  { font-size:28px; font-weight:700; color:var(--text-dark); line-height:1.1; }
+.mat-cat-num  { font-family:var(--font-display); font-size:28px; font-weight:600; letter-spacing:-.025em; color:var(--text-dark); line-height:1.1; font-variant-numeric:tabular-nums; }
 .mat-cat-sub  { font-size:12px; color:var(--text-gray); margin-top:2px; }
 
 @media (max-width:700px) { .mat-form-grid { grid-template-columns:1fr; } }
@@ -151,8 +150,8 @@ input.input-error, select.input-error {
 
 /* Categoría bloqueada */
 select:disabled {
-    background-color: #f9fafb;
-    color: #6b7280;
+    background-color: var(--bg);
+    color: var(--text-gray);
     cursor: not-allowed;
     opacity: 0.75;
 }
@@ -327,12 +326,12 @@ select:disabled {
     <table class="data-table">
         <thead>
             <tr>
-                <th>MATERIAL</th>
-                <th>CATEGORÍA</th>
-                <th>PRECIO</th>
-                <th>STOCK MÁXIMO</th>
-                <th>STOCK MÍNIMO</th>
-                <?php if (es_dueno()): ?><th style="width:90px">ACCIONES</th><?php endif; ?>
+                <th>Material</th>
+                <th>Categoría</th>
+                <th>Precio</th>
+                <th>Stock máximo</th>
+                <th>Stock mínimo</th>
+                <?php if (es_dueno()): ?><th style="width:90px">Acciones</th><?php endif; ?>
             </tr>
         </thead>
         <tbody>

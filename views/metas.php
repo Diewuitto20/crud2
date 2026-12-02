@@ -113,17 +113,19 @@ include 'layout_header.php';
 ?>
 
 <style>
-.progress-bar-wrap{background:#f3f4f6;border-radius:20px;height:14px;overflow:hidden;margin-top:8px}
-.progress-bar-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--green-dark),var(--green-mid));transition:width .6s ease}
-.progress-bar-fill.warn{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
-.progress-bar-fill.dang{background:linear-gradient(90deg,#ef4444,#f87171)}
-.progress-bar-fill.succ{background:linear-gradient(90deg,#059669,#10b981)}
-.impact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:28px}
-.impact-card{background:linear-gradient(135deg,var(--green-dark),var(--green-mid));border-radius:var(--radius-card);padding:20px;color:#fff;text-align:center;box-shadow:var(--shadow-md)}
-.impact-card .ic-icon{font-size:26px;margin-bottom:8px}
-.impact-card .ic-value{font-size:20px;font-weight:700}
-.impact-card .ic-label{font-size:11px;opacity:.85;margin-top:4px}
-.meta-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-card);padding:20px 24px;margin-bottom:14px;box-shadow:var(--shadow-sm)}
+.progress-bar-wrap{background:var(--fill-2);border-radius:var(--radius-pill);height:8px;overflow:hidden;margin-top:10px}
+.progress-bar-fill{height:100%;border-radius:var(--radius-pill);background:var(--accent);transition:width .8s var(--ease)}
+.progress-bar-fill.warn{background:#D97706}
+.progress-bar-fill.dang{background:#DC2626}
+.progress-bar-fill.succ{background:#059669}
+.impact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:32px}
+.impact-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-card);padding:20px 22px;color:var(--text-dark);display:flex;flex-direction:column;gap:4px}
+.impact-card .ic-icon{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:14px;margin-bottom:10px}
+.impact-card .ic-value{font-family:var(--font-display);font-size:28px;font-weight:600;letter-spacing:-.025em;line-height:1.1;font-variant-numeric:tabular-nums}
+.impact-card .ic-label{font-size:13px;color:var(--text-gray)}
+.meta-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-card);padding:22px 24px;margin-bottom:16px}
+.metas-sec{font-family:var(--font-display);font-size:17px;font-weight:600;letter-spacing:-.015em;color:var(--text-dark);margin:0 0 14px}
+.metas-sec i{display:none}
 .meta-card-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
 .meta-nums{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--text-gray)}
 </style>
@@ -133,17 +135,17 @@ include 'layout_header.php';
     <button class="btn-primary" onclick="nuevaMeta()"><i class="fa-solid fa-plus"></i> Nueva meta</button>
 </div>
 
-<div style="margin-bottom:6px;font-size:12px;font-weight:500;color:var(--text-gray);text-transform:uppercase;letter-spacing:.5px;">
+<div class="metas-sec">
     <i class="fa-solid fa-earth-americas" style="margin-right:6px;"></i>Impacto ambiental acumulado
 </div>
 <div class="impact-grid">
-    <div class="impact-card"><div class="ic-icon">🌿</div><div class="ic-value"><?= number_format($co2,1) ?> kg</div><div class="ic-label">CO₂ evitado</div></div>
-    <div class="impact-card"><div class="ic-icon">🌳</div><div class="ic-value"><?= $arboles ?></div><div class="ic-label">Árboles equivalentes</div></div>
-    <div class="impact-card"><div class="ic-icon">💧</div><div class="ic-value"><?= number_format($agua) ?> L</div><div class="ic-label">Agua ahorrada</div></div>
-    <div class="impact-card"><div class="ic-icon">♻️</div><div class="ic-value"><?= number_format($total_rec,1) ?> kg</div><div class="ic-label">Material reciclado</div></div>
+    <div class="impact-card"><div class="ic-icon"><i class="fa-solid fa-leaf"></i></div><div class="ic-value"><?= number_format($co2,1) ?> kg</div><div class="ic-label">CO₂ evitado</div></div>
+    <div class="impact-card"><div class="ic-icon"><i class="fa-solid fa-tree"></i></div><div class="ic-value"><?= $arboles ?></div><div class="ic-label">Árboles equivalentes</div></div>
+    <div class="impact-card"><div class="ic-icon"><i class="fa-solid fa-droplet"></i></div><div class="ic-value"><?= number_format($agua) ?> L</div><div class="ic-label">Agua ahorrada</div></div>
+    <div class="impact-card"><div class="ic-icon"><i class="fa-solid fa-recycle"></i></div><div class="ic-value"><?= number_format($total_rec,1) ?> kg</div><div class="ic-label">Material reciclado</div></div>
 </div>
 
-<div style="margin-bottom:14px;font-size:12px;font-weight:500;color:var(--text-gray);text-transform:uppercase;letter-spacing:.5px;">
+<div class="metas-sec">
     <i class="fa-solid fa-bullseye" style="margin-right:6px;"></i>Metas registradas
 </div>
 

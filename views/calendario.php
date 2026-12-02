@@ -87,7 +87,7 @@ require_once __DIR__ . '/layout_header.php';
 
 <style>
     .cal-grid td.cal-dia { cursor:pointer; transition:background var(--transition); }
-    .cal-grid td.cal-dia:hover { background:#f7faf8; }
+    .cal-grid td.cal-dia:hover { background:rgba(0,0,0,.02); }
     .cal-grid td.today:hover { background:var(--green-light); }
     .cal-chips { display:flex; flex-direction:column; gap:3px; margin-top:4px; }
     .cal-chip { display:flex; align-items:center; gap:4px; font-size:11px; font-weight:500; color:#fff; padding:2px 6px; border-radius:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
@@ -95,16 +95,16 @@ require_once __DIR__ . '/layout_header.php';
     .cal-chip i { font-size:10px; }
     .cal-mas { font-size:11px; color:var(--text-gray); padding-left:4px; }
     a.cal-nav-btn { text-decoration:none; }
-    .cal-hoy-btn { background:var(--white); border:1px solid var(--border); border-radius:8px; padding:7px 14px; font-size:13px; color:var(--text-gray); text-decoration:none; transition:all var(--transition); }
-    .cal-hoy-btn:hover { background:var(--green-light); color:var(--green-dark); border-color:var(--green-mid); }
+    .cal-hoy-btn { display:inline-flex; align-items:center; height:34px; background:var(--white); border:1px solid var(--border); border-radius:var(--radius-pill); padding:0 16px; font-size:13px; font-weight:500; color:var(--text-dark); text-decoration:none; transition:all var(--transition); }
+    .cal-hoy-btn:hover { border-color:var(--line-strong); }
     .tipo-badge { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:500; padding:2px 8px; border-radius:20px; margin-bottom:4px; }
     .upcoming-acciones { display:flex; gap:2px; }
-    .upcoming-edit { background:none; border:none; cursor:pointer; color:#aaa; font-size:.85rem; padding:6px; border-radius:6px; transition:color var(--transition), background var(--transition); }
+    .upcoming-edit { background:none; border:none; cursor:pointer; color:var(--ink-3); font-size:.85rem; padding:6px; border-radius:6px; transition:color var(--transition), background var(--transition); }
     .upcoming-edit:hover { color:var(--green-dark); background:var(--green-light); }
-    .form-row input:disabled { background:#f3f4f6; cursor:not-allowed; }
+    .form-row input:disabled { background:var(--bg); cursor:not-allowed; }
     .form-2col { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-    .btn-del-modal { margin-right:auto; padding:9px 16px; border-radius:var(--radius-pill); border:1px solid #fecaca; background:#fff; color:#dc2626; font-size:14px; cursor:pointer; display:none; align-items:center; gap:6px; }
-    .btn-del-modal:hover { background:#fef2f2; }
+    .btn-del-modal { margin-right:auto; height:38px; padding:0 16px; border-radius:var(--radius-pill); border:none; background:#FEF2F2; color:#dc2626; font-size:14px; font-weight:500; cursor:pointer; display:none; align-items:center; gap:6px; transition:background-color .2s var(--ease); }
+    .btn-del-modal:hover { background:#FDE6E6; }
 </style>
 
 <div class="section-header">
@@ -135,7 +135,7 @@ require_once __DIR__ . '/layout_header.php';
     <table>
         <thead>
             <tr>
-                <?php foreach (['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'] as $d): ?>
+                <?php foreach (['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'] as $d): ?>
                 <th><?= $d ?></th>
                 <?php endforeach; ?>
             </tr>

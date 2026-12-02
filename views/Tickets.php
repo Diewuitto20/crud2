@@ -169,17 +169,17 @@ include 'layout_header.php';
     #pa{margin:0!important;border:none!important;max-width:none!important;padding:0!important}
     #pa .pab{display:none!important}
 }
-#pa{display:block;max-width:780px;margin:30px auto;font-family:'Roboto',sans-serif;border:1.5px solid #1a5632;border-radius:12px;padding:34px 40px;color:#1f2937;background:#fff}
-#pa .hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1a5632;padding-bottom:14px;margin-bottom:18px}
-#pa .emp{font-size:22px;font-weight:700;color:#1a5632} #pa .emp small{display:block;font-size:12px;font-weight:400;color:#6b7280}
-#pa .fo{text-align:right} #pa .fo b{font-size:20px;color:#1a5632} #pa .fo span{display:block;font-size:12.5px;color:#6b7280}
+#pa{display:block;max-width:780px;margin:30px auto;font-family:var(--font);border:1px solid var(--border);border-radius:var(--radius-card);padding:34px 40px;color:#1f2937;background:#fff}
+#pa .hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--accent);padding-bottom:14px;margin-bottom:18px}
+#pa .emp{font-size:22px;font-weight:700;color:var(--accent)} #pa .emp small{display:block;font-size:12px;font-weight:400;color:#6b7280}
+#pa .fo{text-align:right} #pa .fo b{font-size:20px;color:var(--accent)} #pa .fo span{display:block;font-size:12.5px;color:#6b7280}
 #pa .cli{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:13.5px;margin-bottom:18px}
 #pa .cli span{color:#6b7280}
 #pa table{width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:14px}
-#pa th{background:#e8f5ee;text-align:left;padding:8px 10px;border-bottom:1px solid #1a5632}
+#pa th{background:var(--accent-soft);text-align:left;padding:8px 10px;border-bottom:1px solid var(--accent)}
 #pa td{padding:8px 10px;border-bottom:1px solid #e5e7eb} #pa .r{text-align:right}
 #pa .tot{margin-left:auto;width:300px;font-size:14px} #pa .tot div{display:flex;justify-content:space-between;padding:4px 0}
-#pa .tot .g{font-size:17px;font-weight:700;color:#1a5632;border-top:2px solid #1a5632;margin-top:4px;padding-top:8px}
+#pa .tot .g{font-size:17px;font-weight:700;color:var(--accent);border-top:2px solid var(--accent);margin-top:4px;padding-top:8px}
 #pa .cx{text-align:center;color:#dc2626;font-weight:700;border:2px solid #dc2626;border-radius:8px;padding:6px;margin-bottom:14px}
 #pa .ft{font-size:11px;color:#9ca3af;text-align:center;margin-top:22px;border-top:1px dashed #d1d5db;padding-top:10px}
 #pa .pab{text-align:center;margin-top:24px;display:flex;gap:10px;justify-content:center}

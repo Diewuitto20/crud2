@@ -19,9 +19,9 @@ $norm = fn(string $s) => strtr(mb_strtolower($s), ['á'=>'a','é'=>'e','í'=>'i'
 /* Módulos */
 $modulos = [
     ['Dashboard',            'fa-gauge-high',      'index.php?menu=dashboard',           false, 'inicio resumen graficas indicadores'],
-    ['Material',             'fa-box-archive',     'index.php?menu=material&opc=tabla',  false, 'materiales catalogo precios inventario stock'],
+    ['Materiales',           'fa-box-archive',     'index.php?menu=material&opc=tabla',  false, 'materiales catalogo precios inventario stock'],
     ['Calendario',           'fa-calendar-days',   'index.php?menu=calendario',          false, 'agenda eventos citas'],
-    ['Registro de compras',  'fa-receipt',         'index.php?menu=compras&opc=tabla',   false, 'comprar entradas mostrador kilos'],
+    ['Compras',              'fa-receipt',         'index.php?menu=compras&opc=tabla',   false, 'registro comprar entradas mostrador kilos'],
     ['Usuarios',             'fa-users',           'index.php?menu=usuarios&opc=tabla',  true,  'empleados cuentas roles'],
     ['Ventas',               'fa-dollar-sign',     'index.php?menu=ventas',              true,  'vender salidas recicladoras'],
     ['Comprobantes',         'fa-ticket',          'index.php?menu=tickets&opc=tabla',   true,  'facturas tickets recibos rfc'],
